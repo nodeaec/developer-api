@@ -123,11 +123,11 @@ When an API token fails authentication or authorization checks, the API responds
 
 ```json
 {
-  "error": "Developer API token has expired.",
+  "error": true,
+  "status": 401,
+  "type": "Unauthorized",
   "code": "TOKEN_EXPIRED",
-  "data": {
-    "expiredAt": "2026-10-15T00:00:00.000Z"
-  }
+  "message": "API token has expired."
 }
 ```
 

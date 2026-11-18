@@ -11,12 +11,12 @@ All endpoints accept either a product's 14-character Base62 `publicId` or its hu
 
 ## 1. List Products
 
-Retrieve all products owned by your developer profile with pagination and status filters.
+Retrieve all products owned by your developer profile, optionally filtered by status. The list is not paginated.
 
 Products are returned in alphabetical order by name.
 
 ```http
-GET /developer/products?status=published&page=1&limit=20 HTTP/1.1
+GET /developer/products?status=published HTTP/1.1
 Host: api.nodeaec.com.br
 Authorization: Bearer aec_...
 ```
@@ -25,9 +25,7 @@ Authorization: Bearer aec_...
 
 | Parameter | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `status` | string | No | Filter by status: `draft`, `published`, `archived`. Default returns all. |
-| `page` | integer | No | Page number (default: `1`). |
-| `limit` | integer | No | Results per page (default: `20`, maximum: `100`). |
+| `status` | string | No | Filter by status: `draft`, `published`, `paused`, `archived`, or `suspended`. An unknown value is ignored and all products are returned. |
 
 ### Example cURL
 
@@ -54,10 +52,7 @@ curl -s -X GET "https://api.nodeaec.com.br/developer/products?status=published" 
       "createdAt": "2026-09-01T10:00:00.000Z",
       "updatedAt": "2026-10-18T14:32:00.000Z"
     }
-  ],
-  "total": 1,
-  "page": 1,
-  "limit": 20
+  ]
 }
 ```
 
@@ -228,7 +223,9 @@ curl -X PUT "https://api.nodeaec.com.br/developer/products/ifc-property-inspecto
 
 ## 5. Delete a Product
 
-Permanently delete an unpublished draft product. Published products cannot be deleted via the API and must undergo decommissioning review.
+Permanently delete a product with all its versions, files, and media. This only works while nobody has downloaded or licensed the product; otherwise the API returns `409 PRODUCT_HAS_CUSTOMERS` and the product can only be archived (`POST /developer/products/:idOrSlug/archive`), which keeps licensed customers' downloads working.
+
+Deleting, pausing, and archiving the whole product are the only writes allowed while the current Developer Agreement is not accepted.
 
 ```http
 DELETE /developer/products/:idOrSlug HTTP/1.1
@@ -247,16 +244,21 @@ curl -X DELETE "https://api.nodeaec.com.br/developer/products/ifc-property-inspe
 
 ```json
 {
-  "success": true,
-  "message": "Product deleted successfully."
+  "product": {
+    "publicId": "5f6e7d8c9b0a1z",
+    "slug": "ifc-property-inspector",
+    "status": "draft"
+  }
 }
 ```
+
+The response returns the deleted product as it was.
 
 ---
 
 ## 6. Pause a Product
 
-Pause a currently published product, temporarily removing it from the public marketplace. The product status transitions from `published` to `archived`.
+Pause a currently published product, temporarily removing it from the public marketplace. The product status transitions from `published` to `paused`; other states return `400 PRODUCT_NOT_PUBLISHED`. Customers who already hold a license keep downloading the versions their license covers.
 
 ```http
 POST /developer/products/:idOrSlug/pause HTTP/1.1
@@ -279,7 +281,7 @@ curl -X POST "https://api.nodeaec.com.br/developer/products/ifc-property-inspect
     "publicId": "5f6e7d8c9b0a1z",
     "slug": "ifc-property-inspector",
     "name": "IFC Property Inspector",
-    "status": "archived",
+    "status": "paused",
     "categoryId": "8h7g6f5e4d3c2b",
     "categorySlug": "interoperability",
     "tags": ["ifc", "openbim", "revit"]
@@ -291,7 +293,9 @@ curl -X POST "https://api.nodeaec.com.br/developer/products/ifc-property-inspect
 
 ## 7. Resume a Product
 
-Resume an archived (paused) product, returning it to active `published` status in the marketplace.
+Resume a `paused` or `archived` product, returning it to `published` status in the marketplace. Other states return `400 PRODUCT_NOT_PAUSED`.
+
+To retire a product for good, use `POST /developer/products/:idOrSlug/archive` instead (`400 PRODUCT_ALREADY_ARCHIVED`, `400 PRODUCT_SUSPENDED`).
 
 ```http
 POST /developer/products/:idOrSlug/resume HTTP/1.1
@@ -327,7 +331,7 @@ curl -X POST "https://api.nodeaec.com.br/developer/products/ifc-property-inspect
 ## 8. Gallery Images Management
 
 ### Upload Gallery Image
-Accepts JPEG, PNG, or WebP images up to 10 MB.
+Accepts PNG, JPEG, or WebP images, up to 10 images per product (`400 PRODUCT_MAX_IMAGES_EXCEEDED`). The size limit is the platform's single per-file upload limit.
 
 ```bash
 curl -X POST "https://api.nodeaec.com.br/developer/products/ifc-property-inspector/images/upload" \
@@ -384,7 +388,7 @@ curl -X DELETE "https://api.nodeaec.com.br/developer/products/ifc-property-inspe
 
 ## 9. Reference Documents (PDF)
 
-Attach PDF manuals, user guides, or compliance certificates (up to 50 MB per document).
+Attach PDF manuals, user guides, or compliance certificates. Only PDF is accepted, and the platform's single per-file upload limit applies.
 
 ### Upload Document
 

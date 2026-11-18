@@ -8,6 +8,8 @@ This guide documents how to manage version drafts and distribution files. You ca
 
 Create a new draft version for a product using a semantic version number (e.g. `1.2.0`).
 
+A product can have only **one open version** at a time. While another version is still a draft, in review, or returned by curation, creating a new draft (or submitting a different version) returns `409 VERSION_OPEN_EXISTS`. Publish or delete the open version first.
+
 ```http
 POST /developer/products/:idOrSlug/versions HTTP/1.1
 Host: api.nodeaec.com.br
@@ -103,8 +105,9 @@ curl -X DELETE "https://api.nodeaec.com.br/developer/products/smart-clash-detect
 
 Upload distributable binary files, MSI/EXE installers, plugin ZIP packages, Revit families, or IFC reference models.
 
-- **Maximum file size**: **250 MB** per file.
-- **Allowed extensions**: `.exe`, `.zip`, `.pdf`, `.rvt`, `.ifc`
+- **Maximum file size**: one platform-wide per-file limit, shared with images and documents; larger uploads return `413 PAYLOAD_TOO_LARGE`.
+- **Allowed extensions**: `.exe`, `.zip`, `.pdf`, `.rvt`, `.ifc` (others return `400 UNSUPPORTED_FILE_TYPE`). Ship `.dll`, `.msi`, `.addin`, or `.rfa` files inside a `.zip`.
+- **Artifact class**: the platform classifies each file as `software`, `data`, or `document` from its extension and content, which decides the manifest the submission needs (see [Submissions](submissions-and-manifests.md)). A file whose content is an executable, or a ZIP that contains one, is always `software`.
 - **Integrity**: The server computes and records the SHA-256 hash automatically.
 - **Review status**: Uploaded files default to `pending` review.
 - **Published version rule**: If uploading a file to an already-published version, you **must** supply `changeReason` explaining why a new binary is being added.
@@ -120,10 +123,10 @@ Content-Type: multipart/form-data
 
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `file` | Binary | Yes | The file stream (up to 250 MB). |
-| `name` | string | Yes | Display name for the file (e.g. `SmartClashDetector-1.3.0-Setup.exe`). |
+| `file` | Binary | Yes | The file stream. |
+| `name` | string | Yes | Display name for the file, unique within the version (e.g. `Revit 2026`, `Windows x64`). |
 | `description` | string | No | Optional description of this binary (e.g. `Installer for Revit 2024-2026`). |
-| `changeReason` | string | Conditional | **Required** if version is already `published` (10 to 500 characters). |
+| `changeReason` | string | Conditional | **Required** if version is already `published` (10 to 2,000 characters). |
 
 ### Example cURL (Draft Version)
 
@@ -250,6 +253,6 @@ Host: api.nodeaec.com.br
 
 ### Error Responses
 
-- `404 Not Found` (`PRODUCT_NOT_FOUND`): The product slug does not exist or is not published.
+- `404 Not Found` (`PRODUCT_NOT_FOUND` or `RECORD_NOT_FOUND`): The product slug does not exist or is not published.
 - `404 Not Found` (`NO_PUBLISHED_VERSION`): No published downloadable version with an approved default file and SHA-256 is available.
 

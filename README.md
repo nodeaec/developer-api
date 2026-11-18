@@ -16,7 +16,7 @@ Welcome to the **Node.aec Developer API**. The Developer API provides approved d
 
 1. [Authentication & Security](authentication.md) — Token provisioning, Bearer headers, lifecycle, expiration, and privilege boundaries.
 2. [Products & Media Management](products-and-media.md) — Creating, updating, deleting products, gallery screenshots, and reference PDFs.
-3. [Versions & Release Binaries](versions-and-releases.md) — Drafting semantic versions, uploading release files up to 250 MB (.zip, .exe, .rvt, .ifc), and file lifecycle.
+3. [Versions & Release Binaries](versions-and-releases.md) — Drafting semantic versions, uploading release files (.exe, .zip, .pdf, .rvt, .ifc), and file lifecycle.
 4. [Submissions & Security Manifests](submissions-and-manifests.md) — The 6-capability security contract, manifest declarations, curation submission, and revision requests.
 5. [CI/CD Pipeline Examples](ci-cd-examples.md) — Copy-pasteable workflows for GitHub Actions, Bash/cURL release scripts, and PowerShell for Windows/.NET builds.
 
@@ -27,7 +27,7 @@ Welcome to the **Node.aec Developer API**. The Developer API provides approved d
 | Environment | Base URL |
 | :--- | :--- |
 | **Production** | `https://api.nodeaec.com.br` |
-| **Local Development** | `http://localhost:3000` (Direct API) or via web reverse-proxy |
+| **Local Development** | The API origin set in `API_URL` (for example `http://localhost:3000`). The web service does not proxy the API. |
 
 All API endpoints are mounted under root routes (e.g. `https://api.nodeaec.com.br/developer/products`).
 
@@ -88,11 +88,16 @@ The API uses standard HTTP response status codes. Expected failures return a str
 
 ```json
 {
-  "error": "The specified product was not found or does not belong to your developer profile.",
-  "code": "PRODUCT_NOT_FOUND",
-  "data": {}
+  "error": true,
+  "status": 404,
+  "type": "Not Found",
+  "code": "RECORD_NOT_FOUND",
+  "message": "Product not found."
 }
 ```
+
+`error` is always `true`; branch on `code`, never on `message`. Some errors add a
+`data` object with details (for example `data.field` on validation errors).
 
 ### Standard Status Codes
 
@@ -102,16 +107,15 @@ The API uses standard HTTP response status codes. Expected failures return a str
 | `201` | **Created** | New resource created (product, version, upload, submission). |
 | `400` | **Bad Request** | Validation failed (missing required fields, invalid semver, duplicate slug). |
 | `401` | **Unauthorized** | Token missing, invalid (`INVALID_TOKEN`), or expired (`TOKEN_EXPIRED`). |
-| `403` | **Forbidden** | Account disabled, email unverified, or developer profile not approved (`PROFILE_NOT_APPROVED`). |
+| `403` | **Forbidden** | Account disabled, email unverified, developer profile not approved (`PROFILE_NOT_APPROVED`), or current Developer Agreement not accepted (`DEVELOPER_AGREEMENT_REQUIRED`). |
 | `404` | **Not Found** | Resource not found or not owned by authenticated developer. |
-| `409` | **Conflict** | Slug already in use or state conflict. |
-| `413` | **Payload Too Large** | Upload exceeds maximum file limit (250 MB for binaries, 10 MB for images, 50 MB for PDFs). |
+| `409` | **Conflict** | Slug already in use (`PRODUCT_SLUG_TAKEN`), another version already open (`VERSION_OPEN_EXISTS`), product has customers (`PRODUCT_HAS_CUSTOMERS`), or another state conflict. |
+| `413` | **Payload Too Large** | Upload exceeds the platform's per-file limit, which applies to releases, images, and documents alike. |
 | `500` | **Internal Server Error** | Unexpected server condition. |
 
 ---
 
 ## Rate Limits & Usage Guidelines
 
-- Standard programmatic API operations are limited to **120 requests per minute** per developer token.
-- High-volume file uploads should be performed sequentially or with a concurrency limit of 2 concurrent uploads per token.
+- The Developer API has no per-token rate limit today. Keep automation polite anyway: run file uploads one at a time or with a concurrency of at most 2 per token.
 - CI/CD build runs should securely store `NODE_AEC_API_TOKEN` in encrypted pipeline secrets (e.g. GitHub Repository Secrets).
