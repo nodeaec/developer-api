@@ -13,6 +13,8 @@ All endpoints accept either a product's 14-character Base62 `publicId` or its hu
 
 Retrieve all products owned by your developer profile with pagination and status filters.
 
+Products are returned in alphabetical order by name.
+
 ```http
 GET /developer/products?status=published&page=1&limit=20 HTTP/1.1
 Host: api.nodeaec.com.br
@@ -252,7 +254,77 @@ curl -X DELETE "https://api.nodeaec.com.br/developer/products/ifc-property-inspe
 
 ---
 
-## 6. Gallery Images Management
+## 6. Pause a Product
+
+Pause a currently published product, temporarily removing it from the public marketplace. The product status transitions from `published` to `archived`.
+
+```http
+POST /developer/products/:idOrSlug/pause HTTP/1.1
+Host: api.nodeaec.com.br
+Authorization: Bearer aec_...
+```
+
+### Example cURL
+
+```bash
+curl -X POST "https://api.nodeaec.com.br/developer/products/ifc-property-inspector/pause" \
+  -H "Authorization: Bearer $NODE_AEC_API_TOKEN"
+```
+
+### Response `200 OK`
+
+```json
+{
+  "product": {
+    "publicId": "5f6e7d8c9b0a1z",
+    "slug": "ifc-property-inspector",
+    "name": "IFC Property Inspector",
+    "status": "archived",
+    "categoryId": "8h7g6f5e4d3c2b",
+    "categorySlug": "interoperability",
+    "tags": ["ifc", "openbim", "revit"]
+  }
+}
+```
+
+---
+
+## 7. Resume a Product
+
+Resume an archived (paused) product, returning it to active `published` status in the marketplace.
+
+```http
+POST /developer/products/:idOrSlug/resume HTTP/1.1
+Host: api.nodeaec.com.br
+Authorization: Bearer aec_...
+```
+
+### Example cURL
+
+```bash
+curl -X POST "https://api.nodeaec.com.br/developer/products/ifc-property-inspector/resume" \
+  -H "Authorization: Bearer $NODE_AEC_API_TOKEN"
+```
+
+### Response `200 OK`
+
+```json
+{
+  "product": {
+    "publicId": "5f6e7d8c9b0a1z",
+    "slug": "ifc-property-inspector",
+    "name": "IFC Property Inspector",
+    "status": "published",
+    "categoryId": "8h7g6f5e4d3c2b",
+    "categorySlug": "interoperability",
+    "tags": ["ifc", "openbim", "revit"]
+  }
+}
+```
+
+---
+
+## 8. Gallery Images Management
 
 ### Upload Gallery Image
 Accepts JPEG, PNG, or WebP images up to 10 MB.
@@ -310,7 +382,7 @@ curl -X DELETE "https://api.nodeaec.com.br/developer/products/ifc-property-inspe
 
 ---
 
-## 7. Reference Documents (PDF)
+## 9. Reference Documents (PDF)
 
 Attach PDF manuals, user guides, or compliance certificates (up to 50 MB per document).
 

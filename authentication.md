@@ -74,6 +74,8 @@ To ensure least privilege and protect sensitive developer account settings again
 - `GET /developer/products/:idOrSlug` — Inspect product details, versions, files, and media.
 - `PUT /developer/products/:idOrSlug` — Update product metadata, description, categories, and tags.
 - `DELETE /developer/products/:idOrSlug` — Delete draft products.
+- `POST /developer/products/:idOrSlug/pause` — Pause a published product (transitions status to archived).
+- `POST /developer/products/:idOrSlug/resume` — Resume an archived product (transitions status to published).
 - `POST /developer/products/:idOrSlug/versions` — Create new semantic version drafts.
 - `PUT /developer/products/:idOrSlug/versions/:versionOrPublicId` — Update version release notes.
 - `DELETE /developer/products/:idOrSlug/versions/:versionOrPublicId` — Delete draft versions.
@@ -113,6 +115,7 @@ When an API token fails authentication or authorization checks, the API responds
 | `401` | `INVALID_TOKEN` | The token header is missing, malformed, unknown, or used on a session-only route. | Verify the `Authorization: Bearer aec_...` header is correctly formatted and that the token has not been revoked. |
 | `401` | `TOKEN_EXPIRED` | The token reached its configured expiration date. | Generate a fresh token in the Developer Portal and update your CI/CD secret. |
 | `403` | `PROFILE_NOT_APPROVED` | The user account does not have an approved developer profile (`pending`, `rejected`, or unsubmitted). | Check your developer profile status at `/workspace#developer`. Only approved developers may use the Developer API. |
+| `403` | `DEVELOPER_AGREEMENT_REQUIRED` | The profile owner has not accepted the current Developer Agreement (`/developer-agreement`). Reads and whole-product withdrawals (`DELETE /developer/products/:idOrSlug`, `/pause`, `/archive`) keep working; every other write, including deleting a version, release file, image or document, is rejected. | Sign in to the Developer Portal at `/workspace#developer` and accept the agreement. A token cannot accept on your behalf. |
 | `403` | `ACCOUNT_DISABLED` | The user account has been disabled or suspended. | Contact Node.aec support (`dev@nodeaec.com.br`). |
 | `403` | `EMAIL_NOT_VERIFIED` | The account owner's email address has not been verified. | Complete email verification via the confirmation link sent during registration. |
 

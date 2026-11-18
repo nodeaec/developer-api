@@ -4,7 +4,7 @@ Welcome to the **Node.aec Developer API**. The Developer API provides approved d
 
 > [!TIP]
 > **Documentation & Ready-to-Clone Examples**
-> - **Interactive Documentation Site**: [https://nodeaec.github.io/developer-api/](https://nodeaec.github.io/developer-api/)
+> - **Interactive Documentation Site**: [https://docs.nodeaec.com.br/](https://docs.nodeaec.com.br/)
 > - **Ready-to-Clone CI/CD Examples**: [`examples/`](https://github.com/nodeaec/developer-api/tree/main/examples)
 >   - [GitHub Actions Workflow](https://github.com/nodeaec/developer-api/blob/main/examples/github-actions/release.yml) (`examples/github-actions/release.yml`)
 >   - [POSIX Bash Release Script](https://github.com/nodeaec/developer-api/blob/main/examples/scripts/release.sh) (`examples/scripts/release.sh`)
