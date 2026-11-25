@@ -82,7 +82,7 @@ To ensure least privilege and protect sensitive developer account settings again
 - `POST /developer/products/:idOrSlug/versions/:versionOrPublicId/files/upload` — Upload binaries and installers (.zip, .exe, .rvt, .ifc).
 - `PUT /developer/products/:idOrSlug/versions/:versionOrPublicId/files/:filePublicId` — Set default release binary.
 - `DELETE /developer/products/:idOrSlug/versions/:versionOrPublicId/files/:filePublicId` — Delete draft files or request file removals.
-- `POST /developer/products/:idOrSlug/images/upload` — Upload gallery screenshots.
+- `POST /developer/products/:idOrSlug/images/upload` — Upload gallery images and videos.
 - `PUT /developer/products/:idOrSlug/images/reorder` — Reorder gallery media.
 - `PUT /developer/products/:idOrSlug/images/:imagePublicId` — Update image captions or cover flags.
 - `DELETE /developer/products/:idOrSlug/images/:imagePublicId` — Remove gallery images.

@@ -328,17 +328,21 @@ curl -X POST "https://api.nodeaec.com.br/developer/products/ifc-property-inspect
 
 ---
 
-## 8. Gallery Images Management
+## 8. Gallery Media Management
 
-### Upload Gallery Image
-Accepts PNG, JPEG, or WebP images, up to 10 images per product (`400 PRODUCT_MAX_IMAGES_EXCEEDED`). The size limit is the platform's single per-file upload limit.
+### Upload a gallery image or video
+
+The gallery accepts PNG, JPEG, WebP, MP4 and WebM. Images and videos share the
+limit of 10 items per product (`400 PRODUCT_MAX_IMAGES_EXCEEDED`) and use the
+platform's per-file upload limit. Use H.264 for MP4 or VP8/VP9 for WebM for
+browser playback.
 
 ```bash
 curl -X POST "https://api.nodeaec.com.br/developer/products/ifc-property-inspector/images/upload" \
   -H "Authorization: Bearer $NODE_AEC_API_TOKEN" \
-  -F "image=@./screenshots/overview.png" \
-  -F "caption=Property set editor" \
-  -F "isCover=true"
+  -F "file=@./media/overview.mp4;type=video/mp4" \
+  -F "altText=Property set editor" \
+  -F "position=0"
 ```
 
 ### Response `201 Created`
@@ -347,15 +351,19 @@ curl -X POST "https://api.nodeaec.com.br/developer/products/ifc-property-inspect
 {
   "image": {
     "publicId": "4m5n6b7v8c9x0z",
-    "url": "https://cdn.nodeaec.com.br/gallery/ifc-property-inspector/overview.webp",
-    "caption": "Property set editor",
-    "isCover": true,
-    "sortOrder": 0
+    "imageUrl": "https://storage.example.com/signed-media-url",
+    "altText": "Property set editor",
+    "position": 0,
+    "storedFile": true,
+    "contentType": "video/mp4"
   }
 }
 ```
 
-### Reorder Gallery Images
+The existing `image` response and `images` collection carry both media types.
+For stored items, use `contentType` to determine how to render the URL.
+
+### Reorder gallery items
 
 ```bash
 curl -X PUT "https://api.nodeaec.com.br/developer/products/ifc-property-inspector/images/reorder" \
@@ -370,16 +378,16 @@ curl -X PUT "https://api.nodeaec.com.br/developer/products/ifc-property-inspecto
   }'
 ```
 
-### Update or Delete Gallery Image
+### Update or delete a gallery item
 
 ```bash
-# Update caption / cover status
+# Update the description
 curl -X PUT "https://api.nodeaec.com.br/developer/products/ifc-property-inspector/images/4m5n6b7v8c9x0z" \
   -H "Authorization: Bearer $NODE_AEC_API_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"caption": "Updated caption", "isCover": false}'
+  -d '{"altText": "Updated description"}'
 
-# Delete image
+# Delete the gallery item
 curl -X DELETE "https://api.nodeaec.com.br/developer/products/ifc-property-inspector/images/4m5n6b7v8c9x0z" \
   -H "Authorization: Bearer $NODE_AEC_API_TOKEN"
 ```
