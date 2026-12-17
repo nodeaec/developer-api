@@ -4,15 +4,15 @@ Node.aec operates a curated BIM software ecosystem. Before any plugin or product
 
 ---
 
-## 1. The 6-Capability Security Manifest Contract
+## 1. The Security Manifest Contract
 
 The manifest a submission needs depends on the **artifact class** of the version's files, which the platform derives from each file's extension and content:
 
 | Artifact class | Typical files | Manifest required |
 | :--- | :--- | :--- |
-| `software` | `.exe`, `.zip`, and any file whose content is an executable (or a ZIP containing one) | The full 6-capability manifest below. |
-| `data` | `.rvt`, `.ifc` (and other model formats when supported) | Only the `dataAsset` block (section 1.1). |
-| `document` | `.pdf` | None. Send no `securityManifest` or an empty object. |
+| `software` | `.exe`, `.zip`, and any file whose content is an executable (or a ZIP containing one) | The full 6-capability manifest below (an empty object `{}` normalizes to the zero-privilege default). |
+| `data` | `.rvt`, `.ifc` | Only the `dataAsset` block (section 1.1). |
+| `document` | `.pdf` | None. Omit `securityManifest` or send an empty object. |
 
 The strictest class among the version's files wins. The submission echoes the result in `artifactClass`.
 
@@ -29,7 +29,14 @@ The strictest class among the version's files wins. The submission echoes the re
 }
 ```
 
-`software` and `versions` take up to 20 strings of up to 100 characters each; `hasEmbeddedCode` is a boolean; `licenseScope` is up to 1,000 characters.
+| Field | Type | Required | Limits |
+| :--- | :--- | :--- | :--- |
+| `software` | string[] | Yes | Up to 20 strings, each up to 100 characters. |
+| `versions` | string[] | Yes | Up to 20 strings, each up to 100 characters. |
+| `hasEmbeddedCode` | boolean | Yes | Must be a boolean. |
+| `licenseScope` | string | Yes | Up to 1,000 characters. |
+
+Unknown top-level sections in the manifest are rejected with `400 INVALID_SECURITY_MANIFEST`.
 
 ### 1.2 The 6-capability manifest (software artifacts)
 
@@ -79,7 +86,7 @@ Software submissions declare exactly what system capabilities the plugin request
 | **`registry`** | `hasAccess`<br>`keys` | boolean<br>string[] | Declares Windows Registry read/write keys (e.g. installation paths, licensing tokens).<br>Max 50 keys, max 255 chars per key. |
 | **`telemetry`** | `hasAccess`<br>`fields`<br>`purpose` | boolean<br>string[]<br>string | Declares collection of telemetry, analytics, or error reporting.<br>Max 50 fields, max 100 chars per field.<br>Max purpose text length: 1,000 chars. |
 
-> **Manifest Validation**: All keys in the manifest are validated server-side. Setting `hasAccess: true` without required justifications, or passing strings exceeding character limits, returns `400 INVALID_SECURITY_MANIFEST`.
+> **Manifest Validation**: All sections and fields are validated server-side. Unknown root sections, wrong types, or strings exceeding the character limits return `400 INVALID_SECURITY_MANIFEST`. Sections omitted from a `software` manifest are normalized to their zero-privilege defaults (`hasAccess: false` with empty lists/text).
 
 ---
 
@@ -88,7 +95,7 @@ Software submissions declare exactly what system capabilities the plugin request
 Before submitting, you can fetch the baseline security manifest for a version. This endpoint returns the manifest from:
 - `live`: The currently approved manifest of a published version.
 - `pending`: An active revision change awaiting curator review.
-- `draft`: The latest submitted draft manifest.
+- `draft`: The latest submitted draft manifest for an unpublished version.
 - `default`: The default zero-privilege security manifest.
 
 ```http
@@ -124,14 +131,14 @@ curl -s -X GET "https://api.nodeaec.com.br/developer/products/smart-clash-detect
 
 ## 3. Submit Version for Curation Review
 
-Submits an unreleased draft version (along with its uploaded release binaries) for curation review.
+Submits an unreleased draft version (along with its uploaded release binaries) for curation review. Re-submitting before a curation decision replaces the pending request for that version.
 
 ### Prerequisites for Submission
 0. The version must be the product's only open version (`409 VERSION_OPEN_EXISTS` otherwise), and the current Developer Agreement must be accepted (`403 DEVELOPER_AGREEMENT_REQUIRED`).
-1. Product must have a title, slug, category, and description.
-2. At least one gallery image must be uploaded.
-3. At least one release file (`files/upload`) must be present in the version.
-4. If a previous submission was rejected, `resubmissionNotes` is **required**.
+1. The version must be `draft` (`400 VERSION_NOT_DRAFT`).
+2. At least one release file (`files/upload`) must be present in the version (`400 MISSING_VERSION_FILES`).
+3. `securityManifest` must be a JSON object for `software` and `data` versions; `document` versions may omit it. For `software`, an empty object normalizes to the zero-privilege default; for `data`, include the `dataAsset` block.
+4. `resubmissionNotes` is **required** when the latest curation decision for the version was a rejection (at least 10 characters, up to 5,000); otherwise it is optional.
 
 ```http
 POST /developer/products/:idOrSlug/versions/:versionOrPublicId/submissions HTTP/1.1
@@ -158,6 +165,8 @@ Content-Type: application/json
   "resubmissionNotes": "Resolved Revit 2026 crash on startup and tightened file permissions."
 }
 ```
+
+`POST /developer/products/:idOrSlug/versions/:versionOrPublicId/submit` is an alias for the same endpoint.
 
 ### Example cURL
 
@@ -189,7 +198,7 @@ curl -X POST "https://api.nodeaec.com.br/developer/products/smart-clash-detector
     "kind": "version",
     "artifactClass": "software",
     "status": "submitted",
-    "securityManifest": { ... },
+    "securityManifest": { "...": "..." },
     "changes": [],
     "resubmissionNotes": null,
     "reviewNotes": null,
@@ -201,11 +210,52 @@ curl -X POST "https://api.nodeaec.com.br/developer/products/smart-clash-detector
 }
 ```
 
+`productId` and `productVersionId` hold the Base62 public IDs.
+
 ---
 
-## 4. Submitting Review for a Complete Product (`submit-review`)
+## 4. Propose a Security Manifest Change on a Published Version
 
-Alternatively, `POST /developer/products/:idOrSlug/submit-review` can be used to automatically find the eligible draft version and validate all product prerequisites in a single call:
+Calling the same `POST .../versions/:versionOrPublicId/submissions` endpoint on an already-published version does **not** create a new version review. Instead it proposes a security manifest change and records it as a `manifest_changed` entry on the version's revision submission.
+
+The new manifest must differ from the manifest already proposed by the active revision, or from the live approved manifest when no revision is active; otherwise the API returns `400 MANIFEST_UNCHANGED`. A `changeReason` of 10 to 2,000 characters is required (`400 CHANGE_REASON_REQUIRED` or `400 INVALID_CHANGE_REASON`).
+
+```bash
+curl -X POST "https://api.nodeaec.com.br/developer/products/smart-clash-detector/versions/1.2.0/submissions" \
+  -H "Authorization: Bearer $NODE_AEC_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "changeReason": "Adds telemetry to diagnose export failures.",
+    "securityManifest": {
+      "network": { "hasAccess": false, "purpose": "", "domains": [] },
+      "filesystem": { "hasAccess": true, "scope": "Reads active BIM project and saves report." },
+      "processes": { "hasAccess": false, "justification": "" },
+      "nativeCalls": { "hasAccess": false, "libraries": [] },
+      "registry": { "hasAccess": false, "keys": [] },
+      "telemetry": { "hasAccess": true, "fields": ["app_version"], "purpose": "Diagnose export failures." }
+    }
+  }'
+```
+
+Changes recorded against a published version share one revision submission. The live manifest stays in effect until curators approve the revision.
+
+---
+
+## 5. Submitting Review for a Complete Product (`submit-review`)
+
+Use `POST /developer/products/:idOrSlug/submit-review` to submit a new product for its first publication review. The API automatically finds the product's eligible draft version (the first draft version that has at least one release file) and validates the product prerequisites in a single call.
+
+### Prerequisites
+
+- Product has `name`, `slug`, `categoryId`, and `description`.
+- Product has at least one gallery **image** that is not a video (see [Products & Media](products-and-media.md)).
+- A draft version exists with at least one release file.
+- That draft version is the product's only open version (`409 VERSION_OPEN_EXISTS` otherwise).
+- Current Developer Agreement accepted.
+- `securityManifest` is optional for `software` products (omitting it uses the zero-privilege default); `data` products must include the `dataAsset` block (`400 INVALID_SECURITY_MANIFEST`).
+- `resubmissionNotes` is required when the latest curation decision for the eligible version was a rejection.
+
+Missing product prerequisites return `400 MISSING_REQUIRED_FIELDS` with `data.missing` listing the missing entries among `name`, `slug`, `category`, `description`, `images`, and `version_file`.
 
 ```bash
 curl -X POST "https://api.nodeaec.com.br/developer/products/smart-clash-detector/submit-review" \
@@ -223,13 +273,13 @@ curl -X POST "https://api.nodeaec.com.br/developer/products/smart-clash-detector
   }'
 ```
 
+The response returns the created submission under `submission`, with `kind` set to `product` for a product's first publication and `version` for a new version of an already-published product.
+
 ---
 
-## 5. Query Submission Status
+## 6. Query Submission Status
 
-Track the review progress of your submissions across all products or for a specific product. The list returns the **latest submission per version** and is not paginated.
-
-`kind` is `product` for a product's first review, `version` for a new version of a published product, and `revision` for changes (`file_added`, `file_removed`, `manifest_changed`, listed in `changes`) to an already-published version.
+Track the review progress of your submissions across all products or for a specific product.
 
 ### Across All Products
 
@@ -238,6 +288,8 @@ GET /developer/products/submissions?product=smart-clash-detector&status=submitte
 Host: api.nodeaec.com.br
 Authorization: Bearer aec_...
 ```
+
+The list returns the **latest submission per product version**, newest first, and is not paginated. Earlier rounds for the same version are nested under `history` (with internal analysis fields removed). `status` and `from`/`to` filters apply to the newest round only.
 
 ### Query Parameters
 
@@ -248,7 +300,9 @@ Authorization: Bearer aec_...
 | `from` | string | No | ISO 8601 date; only submissions created on or after it. |
 | `to` | string | No | ISO 8601 date; only submissions created on or before it. |
 
-Invalid filters return `400 INVALID_FILTER` with `data.field`.
+Invalid filters return `400 INVALID_FILTER` with `data.field`. If the `product` filter matches none of your products, the API returns `200` with `{"submissions": []}`.
+
+`kind` is `product` for a product's first review, `version` for a new version of a published product, and `revision` for changes to an already-published version. Revision submissions list their entries in `changes`, each with `type` (`file_added`, `file_removed`, or `manifest_changed`), `reason`, `requestedAt`, and — for file changes — `filePublicId` and `fileName`.
 
 ### Example cURL
 
@@ -266,25 +320,44 @@ curl -s -X GET "https://api.nodeaec.com.br/developer/products/submissions?produc
       "publicId": "6v7b8n9m0k1l2p",
       "productId": "1a2b3c4d5e6f7g",
       "productVersionId": "9z8y7x6w5v4u3t",
+      "developerProfileId": "4r5t6y7u8i9o0p",
       "kind": "version",
       "artifactClass": "software",
       "status": "in_review",
+      "securityManifest": { "...": "..." },
+      "changes": [],
+      "resubmissionNotes": null,
       "reviewNotes": null,
+      "reviewedBy": null,
+      "reviewedAt": null,
       "createdAt": "2026-10-20T03:30:00.000Z",
-      "updatedAt": "2026-10-20T04:15:00.000Z"
+      "updatedAt": "2026-10-20T04:15:00.000Z",
+      "history": []
     }
   ]
 }
 ```
 
+### For One Product
+
+```http
+GET /developer/products/:idOrSlug/submissions HTTP/1.1
+Host: api.nodeaec.com.br
+Authorization: Bearer aec_...
+```
+
+Returns every submission round for the product's versions, newest first, under `submissions`.
+
 ### Review Status Lifecycle
 
 ```mermaid
 stateDiagram-v2
-    [*] --> submitted: POST /submissions
+    [*] --> submitted: POST /submissions or /submit-review
     submitted --> in_review: Curator begins audit
     in_review --> approved: Curation passed (Version published)
     in_review --> rejected: Feedback provided (reviewNotes)
     rejected --> submitted: Re-submit with resubmissionNotes
     approved --> [*]
 ```
+
+Revisions on published versions follow the same review statuses while the previously approved files and manifest remain live.

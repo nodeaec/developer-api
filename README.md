@@ -1,8 +1,10 @@
 # Node.aec Developer API Reference
 
-Welcome to the **Node.aec Developer API**. The Developer API provides approved developers with programmatic access to manage plugins, BIM assets, version drafts, binary release files, gallery media, documentation, and curation submissions directly from automated CI/CD pipelines, build scripts, or terminal CLI tools.
+Welcome to the **Node.aec Developer API**. The Developer API provides approved developers and their coding agents with programmatic access to manage plugins, BIM assets, version drafts, binary release files, gallery media, documentation, and curation submissions — from a coding agent such as Claude Code, Codex, or OpenCode, a terminal, build scripts, or automated CI/CD pipelines.
 
 > [!TIP]
+> **Using a coding agent?** Start with [Use a coding agent](#use-a-coding-agent) below: copy the ready prompt into your agent, and it will read this documentation, ask what you want to do with numbered options, and wait for your confirmation before changing anything.
+>
 > **Documentation & Ready-to-Clone Examples**
 > - **Interactive Documentation Site**: [https://docs.nodeaec.com.br/](https://docs.nodeaec.com.br/)
 > - **Ready-to-Clone CI/CD Examples**: [`examples/`](https://github.com/nodeaec/developer-api/tree/main/examples)
@@ -12,13 +14,63 @@ Welcome to the **Node.aec Developer API**. The Developer API provides approved d
 
 ---
 
+## Use a coding agent
+
+Working through a coding agent is the default way to use the Developer API. The prompt below tells the agent to read this reference first, then ask what you want to do with a concrete menu of options before touching anything.
+
+### Copy this prompt into your agent
+
+```text
+You are helping me work with the Node.aec Developer API.
+
+Before doing anything else, read the Node.aec Developer API documentation:
+- Documentation site: https://docs.nodeaec.com.br/
+- Markdown source: https://github.com/nodeaec/developer-api
+- Authentication: https://github.com/nodeaec/developer-api/blob/main/authentication.md
+- Products & media: https://github.com/nodeaec/developer-api/blob/main/products-and-media.md
+- Versions & releases: https://github.com/nodeaec/developer-api/blob/main/versions-and-releases.md
+- Submissions & manifests: https://github.com/nodeaec/developer-api/blob/main/submissions-and-manifests.md
+
+Follow the documented contracts and use https://api.nodeaec.com.br as the base URL.
+
+Then ask me what I want to do. Do not create, update, upload, submit, publish, pause, archive, or delete anything until I choose an option and confirm. Present the options in my language, numbered like this, and let me pick one or describe something else:
+
+1. Create a product from scratch — draft the product with name, slug, description, requirements, category, and tags, then prepare its showcase with gallery images/videos and PDF manuals.
+2. Update a product — edit catalog metadata, tags, gallery media, or PDF documents; pause, resume, archive, or delete the product.
+3. Publish a version — create a strict SemVer draft, write release notes, upload release files (.exe, .zip, .pdf, .rvt, .ifc), and set the default release.
+4. Submit for approval — prepare the security manifest (6 capabilities for software, dataAsset for data files), submit a draft version or product, or propose a manifest change on a published version.
+5. Track and fix reviews — list submissions, check review status and notes, and resubmit rejected versions with resubmissionNotes.
+6. Inspect my account, products, or submissions.
+
+After I choose, ask for the missing details (product slug/publicId, version, files/assets, changeReason, security capabilities) and show me a short plan before making changes. To authenticate API requests, ask me for either the local path to the credential file I downloaded from the Node.aec Developer Portal (node-aec-token*.json) or the API token itself, then use what I provide as `Authorization: Bearer <token>` against https://api.nodeaec.com.br. Handle and store the credential however you see fit.
+```
+
+### What happens next
+
+1. The agent reads the documentation pages above and keeps them open as the contract for every request.
+2. It asks what you want to do with the numbered options, in your language, without calling write endpoints.
+3. Once you choose (or describe a custom task), it asks for the missing details and shows a short plan.
+4. It asks you for the path to the credential file you downloaded or for the API token itself, then calls `https://api.nodeaec.com.br` with `Authorization: Bearer <token>`. How the agent stores and protects the credential is up to the agent.
+5. It confirms before writes, uploads, submissions, or destructive lifecycle actions, then reports the returned identifiers and next steps.
+
+### Before you start
+
+- Generate a token in the **Developer Portal** at `/workspace#developer` → **API Tokens** (it is shown only once).
+- The token needs an active, email-verified account with an **approved** developer profile; writes also require the current Developer Agreement to be accepted. See [Authentication & Security](authentication.md).
+- In the generated-token modal, click **Download credential** to save `node-aec-token.json` to your browser's Downloads folder, or copy the token directly. The prompt asks your agent to request either the file path or the token from you.
+- Copy the prompt from the generated-token modal or from the prompt CTA in the API Tokens tab and paste it into your agent (the prompt itself contains no secrets).
+- Prefer manual requests or pipeline scripts? Start with [Authentication & Security](authentication.md), the [Products & Media guide](products-and-media.md), and the [CI/CD examples](ci-cd-examples.md).
+
+---
+
 ## Table of Contents
 
-1. [Authentication & Security](authentication.md) — Token provisioning, Bearer headers, lifecycle, expiration, and privilege boundaries.
-2. [Products & Media Management](products-and-media.md) — Creating, updating, deleting products, gallery screenshots, and reference PDFs.
-3. [Versions & Release Binaries](versions-and-releases.md) — Drafting semantic versions, uploading release files (.exe, .zip, .pdf, .rvt, .ifc), and file lifecycle.
-4. [Submissions & Security Manifests](submissions-and-manifests.md) — The 6-capability security contract, manifest declarations, curation submission, and revision requests.
-5. [CI/CD Pipeline Examples](ci-cd-examples.md) — Copy-pasteable workflows for GitHub Actions, Bash/cURL release scripts, and PowerShell for Windows/.NET builds.
+1. [Use a coding agent](#use-a-coding-agent) — Copy-paste prompt that tells an agent to read this reference, present numbered options, and confirm before changing anything.
+2. [Authentication & Security](authentication.md) — Token provisioning, Bearer headers, lifecycle, expiration, and privilege boundaries.
+3. [Products & Media Management](products-and-media.md) — Slug suggestions, creating, updating, archiving, and deleting products, gallery images and videos, and reference PDFs.
+4. [Versions & Release Binaries](versions-and-releases.md) — Drafting semantic versions, uploading release files (.exe, .zip, .pdf, .rvt, .ifc), and file lifecycle.
+5. [Submissions & Security Manifests](submissions-and-manifests.md) — The 6-capability security contract, data-asset block, manifest declarations, curation submission, manifest-change proposals, and revision requests.
+6. [CI/CD Pipeline Examples](ci-cd-examples.md) — Copy-pasteable workflows for GitHub Actions, Bash/cURL release scripts, and PowerShell for Windows/.NET builds.
 
 ---
 
