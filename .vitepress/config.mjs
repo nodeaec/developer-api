@@ -42,6 +42,7 @@ export default withMermaid(
             { text: 'Products & Media', link: '/products-and-media' },
             { text: 'Versions & Release Binaries', link: '/versions-and-releases' },
             { text: 'Submissions & Manifests', link: '/submissions-and-manifests' },
+            { text: 'Revit Licensing & Connector', link: '/revit-licensing' },
             { text: 'CI/CD Pipeline Examples', link: '/ci-cd-examples' }
           ]
         }
