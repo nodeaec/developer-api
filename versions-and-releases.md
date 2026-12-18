@@ -118,6 +118,9 @@ curl -X DELETE "https://api.nodeaec.com.br/developer/products/smart-clash-detect
 
 Upload distributable binary files, MSI/EXE installers, plugin ZIP packages, Revit models, or IFC reference models.
 
+> [!NOTE]
+> **Before uploading a licensed Revit plugin**: integrate `NodeAec.Licensing.Lite` via the [Node.aec Connector guide](revit-licensing.md) ([`nodeaec/revit-connector`](https://github.com/nodeaec/revit-connector)) and make sure the `slug` in `Gate.Validate("<slug>")` matches your product's `slug` on Node.aec.
+
 - **Maximum file size**: one platform-wide per-file limit, shared with images and documents; larger uploads return `413 PAYLOAD_TOO_LARGE`.
 - **Allowed extensions**: `.exe`, `.zip`, `.pdf`, `.rvt`, `.ifc` (others return `400 UNSUPPORTED_FILE_TYPE`). Ship `.dll`, `.msi`, `.addin`, or `.rfa` files inside a `.zip`.
 - **Artifact class**: the platform classifies each file as `software`, `data`, or `document` from its extension and content, which decides the manifest the submission needs (see [Submissions](submissions-and-manifests.md)). A file whose content is an executable, or a ZIP that contains one, is always `software`.

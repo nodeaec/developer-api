@@ -18,6 +18,9 @@ Welcome to the **Node.aec Developer API**. The Developer API provides approved d
 
 Working through a coding agent is the default way to use the Developer API. The prompt below tells the agent to read this reference first, then ask what you want to do with a concrete menu of options before touching anything.
 
+> [!NOTE]
+> **Publishing a licensed Revit plugin?** Integrate the **Node.aec Connector** licensing gate into your plugin first using the **exact same product `slug`** (`Gate.Validate("<slug>")`), then publish the release here. See [Revit Licensing & Connector](revit-licensing.md) and [`nodeaec/revit-connector`](https://github.com/nodeaec/revit-connector).
+
 ### Copy this prompt into your agent
 
 ```text
@@ -28,6 +31,7 @@ Before doing anything else, read the Node.aec Developer API documentation:
 - Markdown source: https://github.com/nodeaec/developer-api
 - Authentication: https://github.com/nodeaec/developer-api/blob/main/authentication.md
 - Products & media: https://github.com/nodeaec/developer-api/blob/main/products-and-media.md
+- Revit licensing & Connector: https://github.com/nodeaec/developer-api/blob/main/revit-licensing.md
 - Versions & releases: https://github.com/nodeaec/developer-api/blob/main/versions-and-releases.md
 - Submissions & manifests: https://github.com/nodeaec/developer-api/blob/main/submissions-and-manifests.md
 
@@ -42,7 +46,7 @@ Then ask me what I want to do. Do not create, update, upload, submit, publish, p
 5. Track and fix reviews — list submissions, check review status and notes, and resubmit rejected versions with resubmissionNotes.
 6. Inspect my account, products, or submissions.
 
-After I choose, ask for the missing details (product slug/publicId, version, files/assets, changeReason, security capabilities) and show me a short plan before making changes. To authenticate API requests, ask me for either the local path to the credential file I downloaded from the Node.aec Developer Portal (node-aec-token*.json) or the API token itself, then use what I provide as `Authorization: Bearer <token>` against https://api.nodeaec.com.br. Handle and store the credential however you see fit.
+After I choose, ask for the missing details (product slug/publicId, version, files/assets, changeReason, security capabilities) and show me a short plan before making changes. If I am publishing a Revit plugin that uses Node.aec licensing, check whether I already integrated the Node.aec Connector (`https://github.com/nodeaec/revit-connector`) with the same product slug before uploading the release binary. To authenticate API requests, ask me for either the local path to the credential file I downloaded from the Node.aec Developer Portal (node-aec-token*.json) or the API token itself, then use what I provide as `Authorization: Bearer <token>` against https://api.nodeaec.com.br. Handle and store the credential however you see fit.
 ```
 
 ### What happens next
@@ -70,7 +74,8 @@ After I choose, ask for the missing details (product slug/publicId, version, fil
 3. [Products & Media Management](products-and-media.md) — Slug suggestions, creating, updating, archiving, and deleting products, gallery images and videos, and reference PDFs.
 4. [Versions & Release Binaries](versions-and-releases.md) — Drafting semantic versions, uploading release files (.exe, .zip, .pdf, .rvt, .ifc), and file lifecycle.
 5. [Submissions & Security Manifests](submissions-and-manifests.md) — The 6-capability security contract, data-asset block, manifest declarations, curation submission, manifest-change proposals, and revision requests.
-6. [CI/CD Pipeline Examples](ci-cd-examples.md) — Copy-pasteable workflows for GitHub Actions, Bash/cURL release scripts, and PowerShell for Windows/.NET builds.
+6. [Revit Licensing & Connector](revit-licensing.md) — Integrating the Node.aec Connector licensing gate and `NodeAec.Licensing.Lite` into licensed Revit plugins before publishing them.
+7. [CI/CD Pipeline Examples](ci-cd-examples.md) — Copy-pasteable workflows for GitHub Actions, Bash/cURL release scripts, and PowerShell for Windows/.NET builds.
 
 ---
 

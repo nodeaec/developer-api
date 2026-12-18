@@ -87,6 +87,8 @@ Software submissions declare exactly what system capabilities the plugin request
 | **`telemetry`** | `hasAccess`<br>`fields`<br>`purpose` | boolean<br>string[]<br>string | Declares collection of telemetry, analytics, or error reporting.<br>Max 50 fields, max 100 chars per field.<br>Max purpose text length: 1,000 chars. |
 
 > **Manifest Validation**: All sections and fields are validated server-side. Unknown root sections, wrong types, or strings exceeding the character limits return `400 INVALID_SECURITY_MANIFEST`. Sections omitted from a `software` manifest are normalized to their zero-privilege defaults (`hasAccess: false` with empty lists/text).
+>
+> **Node.aec Licensing (`NodeAec.Licensing.Lite`)**: Offline Ed25519 license verification runs locally with zero network calls. You do **not** need to set `network.hasAccess: true` solely for Node.aec Connector licensing. See [Revit Licensing & Connector](revit-licensing.md).
 
 ---
 
